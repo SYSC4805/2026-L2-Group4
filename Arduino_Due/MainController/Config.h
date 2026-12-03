@@ -9,14 +9,14 @@
 constexpr uint8_t M1_DIR = 3;
 constexpr uint8_t M1_EN  = 4;
 
-constexpr uint8_t M2_DIR = 5;
-constexpr uint8_t M2_EN  = 6;
+constexpr uint8_t M2_DIR = 6;
+constexpr uint8_t M2_EN  = 5;
 
 constexpr uint8_t M3_DIR = 7;
 constexpr uint8_t M3_EN  = 8;
 
-constexpr uint8_t M4_DIR = 9;
-constexpr uint8_t M4_EN  = 10;
+constexpr uint8_t M4_DIR = 10;
+constexpr uint8_t M4_EN  = 9;
 
 // Arduino Due I2C pins
 constexpr uint8_t DUE_SDA_PIN = 20;
