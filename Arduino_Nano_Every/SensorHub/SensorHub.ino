@@ -11,7 +11,7 @@ const int IR_LEFT_INT = 2;
 
 
 // Right IR obstacle sensor
-const int IR_RIGHT_PIN = 14;
+const int IR_RIGHT_PIN = 15;
 
 const int IR_RIGHT_INT = 3;
 
