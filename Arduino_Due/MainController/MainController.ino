@@ -13,16 +13,15 @@ RobotState currentState = INITIALIZE;
 unsigned long runStartedMs = 0;
 unsigned long stateEnteredMs = 0;
 
-// Boundary recovery alternates direction after each strip.
-bool nextBoundaryTurnLeft =
-    FIRST_BOUNDARY_TURN_LEFT;
-
-
 // ============================================================
 // STATE CONTROL
 // ============================================================
 
 static void enterState(RobotState next) {
+
+  if (next == FAULT_SAFE_STOP && currentState == FAULT_SAFE_STOP) {
+    return;
+  }
 
   currentState = next;
 
@@ -481,21 +480,11 @@ static void performBoundaryRecovery() {
   delay(100);
 
 
-  bool turnLeft =
-      nextBoundaryTurnLeft;
-
-
   // ----------------------------------------------------------
-  // 2. FIRST 90-DEGREE TURN
+  // 2. FIRST 90-DEGREE RIGHT TURN
   // ----------------------------------------------------------
 
-  bool firstTurnOk =
-      turnLeft ?
-      turnLeft90Timed() :
-      turnRight90Timed();
-
-
-  if (!firstTurnOk) {
+  if (!turnRight90Timed()) {
     return;
   }
 
@@ -548,26 +537,15 @@ static void performBoundaryRecovery() {
 
 
   // ----------------------------------------------------------
-  // 4. SECOND 90-DEGREE TURN
+  // 4. SECOND 90-DEGREE RIGHT TURN
   // ----------------------------------------------------------
 
-  bool secondTurnOk =
-      turnLeft ?
-      turnLeft90Timed() :
-      turnRight90Timed();
-
-
-  if (!secondTurnOk) {
+  if (!turnRight90Timed()) {
     return;
   }
 
 
   stopAllMotors();
-
-
-  // Alternate the U-turn direction for the next strip.
-  nextBoundaryTurnLeft =
-      !nextBoundaryTurnLeft;
 
 
   Serial.println(
@@ -823,6 +801,7 @@ void setup() {
 
 
   motorBegin();
+  Serial.println("[BOOT] Arduino Due setup");
 
   rgbBegin();
 
@@ -878,7 +857,9 @@ void loop() {
   if (emergencyStopActive()) {
 
     Serial.println(
-        "FAULT: emergency stop"
+        digitalRead(ESTOP_PIN) == LOW
+            ? "FAULT: emergency stop (D25 LOW)"
+            : "FAULT: emergency stop (D25 HIGH, latched)"
     );
 
     enterState(

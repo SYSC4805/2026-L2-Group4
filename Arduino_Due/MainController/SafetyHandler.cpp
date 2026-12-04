@@ -14,6 +14,9 @@ void safetyBegin() {
       INPUT_PULLUP
   );
 
+  // Clear GPIO status collected before arming the falling-edge interrupt.
+  (void)g_APinDescription[ESTOP_PIN].pPort->PIO_ISR;
+
   attachInterrupt(
       digitalPinToInterrupt(
           ESTOP_PIN
@@ -21,6 +24,11 @@ void safetyBegin() {
       emergencyStopISR,
       FALLING
   );
+
+  // A switch already held down at boot may not produce a falling edge.
+  if (digitalRead(ESTOP_PIN) == LOW) {
+    emergencyLatched = true;
+  }
 }
 
 bool emergencyStopActive() {

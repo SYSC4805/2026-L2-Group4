@@ -61,7 +61,7 @@ constexpr uint8_t MOTOR_PWM = 255;
 //
 // Verify experimentally that the physical robot remains
 // at or below the project maximum speed of 30 cm/s.
-constexpr uint8_t DRIVE_PWM = 150;
+constexpr uint8_t DRIVE_PWM = 200;
 
 
 // ============================================================
@@ -114,11 +114,6 @@ constexpr bool STOP_AT_ARENA_EDGE = false;
 // Calibrate this to approximately one effective plow width,
 // with some overlap between adjacent clearing passes.
 constexpr unsigned long STRIP_SHIFT_MS = 1100;
-
-// Direction used for the first U-turn in the main controller.
-// Subsequent passes alternate direction.
-constexpr bool FIRST_BOUNDARY_TURN_LEFT = false;
-
 
 // ============================================================
 // OBSTACLE AVOIDANCE

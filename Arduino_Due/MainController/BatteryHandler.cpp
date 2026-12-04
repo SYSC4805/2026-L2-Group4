@@ -1,6 +1,8 @@
 #include "BatteryHandler.h"
 #include "Config.h"
 
+static constexpr bool BATTERY_MONITOR_ENABLED = false;
+
 void batteryBegin() {
   pinMode(BATTERY_PIN, INPUT);
 }
@@ -20,6 +22,10 @@ float batteryVoltage() {
 }
 
 bool batteryIsLow() {
+  if (!BATTERY_MONITOR_ENABLED) {
+    return false;
+  }
+
   float voltage =
       batteryVoltage();
 
@@ -28,6 +34,6 @@ bool batteryIsLow() {
 }
 
 bool batteryIsCritical() {
-  return batteryVoltage()
-         <= CRITICAL_BATTERY_V;
+  return BATTERY_MONITOR_ENABLED &&
+         batteryVoltage() <= CRITICAL_BATTERY_V;
 }
