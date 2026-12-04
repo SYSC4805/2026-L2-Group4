@@ -178,7 +178,7 @@ void loop() {
 
     //Serial.print("Ultrasonic Distance: "); 
     //Serial.println(ultrasonicDistance);
-    if (ultrasonicDistance <= 50){
+    if (ultrasonicDistance <= 40){
       Serial.println("Ultrasonic notifying Due");
       notifyDue(2);
     }
