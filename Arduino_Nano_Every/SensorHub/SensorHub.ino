@@ -32,6 +32,22 @@ const int RF_SCL = 19;
 const int RF_INT = 5;
 VL53L1X rfSensor;
 
+// Heartbeat
+const int HEARTBEAT_OUT_PIN = 6;
+const unsigned long HEARTBEAT_INTERVAL_MS = 100;
+
+unsigned long lastHeartbeatToggleMs = 0;
+bool heartbeatHigh = false;
+
+void sendHeartbeat() {
+  const unsigned long now = millis();
+  if (now - lastHeartbeatToggleMs >= HEARTBEAT_INTERVAL_MS) {
+    lastHeartbeatToggleMs = now;
+    heartbeatHigh = !heartbeatHigh;
+    digitalWrite(HEARTBEAT_OUT_PIN, heartbeatHigh ? HIGH : LOW);
+  }
+}
+
 // Interrupts
 unsigned long pulseStart[4] = {0};
 bool pulseActive[4] = {false};
@@ -117,6 +133,10 @@ void setup() {
   Serial.begin(9600); // Initialize serial monitor
   wdt_enable(WDT_PERIOD_2KCLK_gc);
 
+  // Initialize heartbeat
+  pinMode(HEARTBEAT_OUT_PIN, OUTPUT);
+  digitalWrite(HEARTBEAT_OUT_PIN, LOW);
+
   // IR Sensors (Digital Pins)
   pinMode(IR_PIN_1, INPUT); // IR #1 Out
   pinMode(IR_1_INT, OUTPUT); // IR #1 Interrupt
@@ -193,5 +213,6 @@ void loop() {
       }
     }
   }
+  sendHeartbeat();
   wdt_reset();
 }
