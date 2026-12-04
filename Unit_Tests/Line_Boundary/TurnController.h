@@ -1,42 +1,71 @@
 #pragma once
 #include <Arduino.h>
 
-// IMU + motor turn module.
+
+// ============================================================
+// TIMED TURN CONTROLLER
+// ============================================================
 //
-// Uses MotorHandler (pivotLeft / pivotRight / stopAllMotors) and
-// IMUHandler (validity-checked gyro, I2C recovery). If the IMU stops
-// answering mid-turn it stops the motors, recovers the IMU and resumes
-// the same turn.
+// Final turn implementation uses experimentally calibrated
+// motor run-times.
 //
-// Gyro sign convention (verified): LEFT = +Z, RIGHT = -Z.
+// No IMU or encoder feedback is used.
+// ============================================================
+
 
 enum TurnResult : int8_t {
-  TURN_OK       = 0,
-  TURN_TIMEOUT  = 1,   // safety backup: motor-on time exceeded TURN_TIMEOUT_MS
-  TURN_IMU_FAIL = 2,   // IMU could not be recovered
-  TURN_ABORTED  = 3,   // abort callback returned true (e-stop, heartbeat...)
-  TURN_NO_MOTION = 4   // motors commanded but the gyro sees no rotation
+
+  TURN_OK = 0,
+
+  TURN_ABORTED = 1
 };
+
 
 struct TurnReport {
-  float measuredDeg;         // gyro-measured turn (incl. estimated part)
-  float estimatedDeg;        // part that was ESTIMATED while the IMU was silent
+
+  float commandedDeg;
+
   unsigned long motorOnMs;
-  uint8_t recoveries;        // IMU recoveries during this turn
 };
 
-// Motors + IMU init + gyro calibration. Robot must be still. Returns false on failure.
+
+// Initialize the motor subsystem.
 bool turnControllerBegin();
 
-// Optional: called every loop iteration while turning. Return true to abort
-// the turn (motors are stopped and TURN_ABORTED is returned).
-void turnControllerSetAbortCheck(bool (*fn)());
 
-// Turn by `degrees` (positive magnitude). report may be nullptr.
-TurnResult turnLeft(float degrees, TurnReport *report = nullptr);
-TurnResult turnRight(float degrees, TurnReport *report = nullptr);
+// Optional safety callback.
+//
+// Return true to immediately abort a turn.
+void turnControllerSetAbortCheck(
+    bool (*fn)()
+);
 
-// 180-degree turn (leftward = true -> counter-clockwise)
-TurnResult turnAround(bool leftward = true, TurnReport *report = nullptr);
 
-const char* turnResultText(TurnResult result);
+// Timed turns.
+//
+// For angles other than 90/180 degrees, the motor-on time
+// is scaled proportionally from the calibrated 90-degree
+// turn time.
+
+TurnResult turnLeft(
+    float degrees,
+    TurnReport *report = nullptr
+);
+
+
+TurnResult turnRight(
+    float degrees,
+    TurnReport *report = nullptr
+);
+
+
+// 180-degree turn.
+TurnResult turnAround(
+    bool leftward = true,
+    TurnReport *report = nullptr
+);
+
+
+const char* turnResultText(
+    TurnResult result
+);

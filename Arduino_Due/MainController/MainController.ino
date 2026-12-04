@@ -1,35 +1,29 @@
 #include "Config.h"
 
 #include "MotorHandler.h"
-
-#include "IMUHandler.h"
-
 #include "LineSensorHandler.h"
-
 #include "BatteryHandler.h"
-
 #include "RGBHandler.h"
-
 #include "NanoInterface.h"
-
 #include "SafetyHandler.h"
 
 
-RobotState currentState =
-    INITIALIZE;
+RobotState currentState = INITIALIZE;
 
 unsigned long runStartedMs = 0;
-
 unsigned long stateEnteredMs = 0;
+
+// Boundary recovery alternates direction after each strip.
+bool nextBoundaryTurnLeft =
+    FIRST_BOUNDARY_TURN_LEFT;
 
 
 // ============================================================
 // STATE CONTROL
 // ============================================================
 
-static void enterState(
-    RobotState next
-) {
+static void enterState(RobotState next) {
+
   currentState = next;
 
   stateEnteredMs = millis();
@@ -47,136 +41,420 @@ static void enterState(
 
 
 // ============================================================
-// TIMED TURN FALLBACKS
+// MOTION SAFETY
 // ============================================================
 
-static void turnLeft90Timed() {
-  pivotLeft(MOTOR_PWM);
+static bool motionSafetyHealthy() {
 
-  delay(
-      LEFT_90_FALLBACK_MS
-  );
+  nanoHeartbeatUpdate();
 
-  stopAllMotors();
-}
+  if (emergencyStopActive()) {
 
+    Serial.println(
+        "FAULT: emergency stop during motion"
+    );
 
-static void turnRight90Timed() {
-  pivotRight(MOTOR_PWM);
+    stopAllMotors();
 
-  delay(
-      RIGHT_90_FALLBACK_MS
-  );
+    enterState(
+        FAULT_SAFE_STOP
+    );
 
-  stopAllMotors();
-}
-
-
-// ============================================================
-// IMU CONTROLLED TURN
-// ============================================================
-
-static bool turnByIMU(
-    float targetDegrees,
-    bool turnLeft
-) {
-  float accumulatedAngle = 0.0f;
-
-  unsigned long previousTime =
-      millis();
-
-  unsigned long startTime =
-      millis();
-
-  if (turnLeft) {
-    pivotLeft(MOTOR_PWM);
-  }
-  else {
-    pivotRight(MOTOR_PWM);
+    return false;
   }
 
-  while (
-      fabs(accumulatedAngle) <
-      targetDegrees
+
+  if (!nanoHeartbeatHealthy()) {
+
+    Serial.println(
+        "FAULT: Nano heartbeat lost during motion"
+    );
+
+    stopAllMotors();
+
+    enterState(
+        FAULT_SAFE_STOP
+    );
+
+    return false;
+  }
+
+
+  if (batteryIsCritical()) {
+
+    Serial.println(
+        "FAULT: critical battery during motion"
+    );
+
+    stopAllMotors();
+
+    enterState(
+        FAULT_SAFE_STOP
+    );
+
+    return false;
+  }
+
+
+  if (
+      millis() - runStartedMs >=
+      MAX_RUN_MS
   ) {
 
-    float gyroRate = 0.0f;
+    Serial.println(
+        "5-minute run limit reached"
+    );
 
-    if (
-        !imuReadYawRate(
-            gyroRate
-        )
-    ) {
-      stopAllMotors();
+    stopAllMotors();
 
-      return false;
-    }
+    enterState(
+        FAULT_SAFE_STOP
+    );
 
-    unsigned long now =
-        millis();
-
-    float dt =
-        (now - previousTime)
-        / 1000.0f;
-
-    previousTime = now;
-
-    accumulatedAngle +=
-        gyroRate * dt;
-
-    nanoHeartbeatUpdate();
-
-    if (
-        !nanoHeartbeatHealthy()
-    ) {
-      stopAllMotors();
-
-      return false;
-    }
-
-    // Turn safety timeout
-    if (
-        now - startTime >
-        6000
-    ) {
-      stopAllMotors();
-
-      return false;
-    }
-
-    delay(2);
+    return false;
   }
 
-  stopAllMotors();
 
   return true;
 }
 
 
 // ============================================================
-// 180 DEGREE TURN
+// SAFE TIMED MOTOR WAIT
 // ============================================================
 
-static void turn180() {
+static bool timedMotionWait(
+    unsigned long durationMs
+) {
 
-  bool successful =
-      turnByIMU(
-          180.0f,
-          true
+  unsigned long start =
+      millis();
+
+  while (
+      millis() - start <
+      durationMs
+  ) {
+
+    if (!motionSafetyHealthy()) {
+      return false;
+    }
+
+    rgbUpdateBlink();
+
+    delay(5);
+  }
+
+  return true;
+}
+
+
+// ============================================================
+// TIMED TURNS
+// ============================================================
+
+static bool turnLeft90Timed() {
+
+  Serial.println(
+      "[TURN] LEFT 90"
+  );
+
+  pivotLeft(
+      TURN_PWM
+  );
+
+  bool ok =
+      timedMotionWait(
+          LEFT_90_TURN_MS
       );
 
-  if (!successful) {
+  stopAllMotors();
 
-    // Temporary timed fallback if
-    // IMU communication becomes unreliable.
-    pivotLeft(MOTOR_PWM);
+  return ok;
+}
 
-    delay(
-        TURN_180_FALLBACK_MS
+
+static bool turnRight90Timed() {
+
+  Serial.println(
+      "[TURN] RIGHT 90"
+  );
+
+  pivotRight(
+      TURN_PWM
+  );
+
+  bool ok =
+      timedMotionWait(
+          RIGHT_90_TURN_MS
+      );
+
+  stopAllMotors();
+
+  return ok;
+}
+
+
+// Optional timed 180-degree turn.
+// The strip-clearing recovery below uses two 90-degree turns.
+static bool turn180Timed(
+    bool left
+) {
+
+  if (left) {
+    pivotLeft(TURN_PWM);
+  }
+  else {
+    pivotRight(TURN_PWM);
+  }
+
+  bool ok =
+      timedMotionWait(
+          TURN_180_MS
+      );
+
+  stopAllMotors();
+
+  return ok;
+}
+
+
+// ============================================================
+// REVERSE UNTIL BOUNDARY CLEARS
+// ============================================================
+
+static bool reverseUntilBoundaryClear() {
+
+  if (nanoRearBlocked()) {
+
+    Serial.println(
+        "FAULT: rear path blocked"
+    );
+
+    enterState(
+        FAULT_SAFE_STOP
+    );
+
+    return false;
+  }
+
+
+  Serial.println(
+      "[BOUNDARY] reversing"
+  );
+
+
+  unsigned long start =
+      millis();
+
+  bool cleared = false;
+
+
+  driveReverse(
+      BOUNDARY_REVERSE_PWM
+  );
+
+
+  while (
+      millis() - start <
+      BOUNDARY_CLEAR_MAX_MS
+  ) {
+
+    if (!motionSafetyHealthy()) {
+
+      stopAllMotors();
+
+      return false;
+    }
+
+
+    // Stop reversing if an obstacle appears behind us.
+    if (nanoRearBlocked()) {
+
+      Serial.println(
+          "FAULT: rear obstacle while reversing"
+      );
+
+      stopAllMotors();
+
+      enterState(
+          FAULT_SAFE_STOP
+      );
+
+      return false;
+    }
+
+
+    // Reverse at least the minimum configured period before
+    // checking whether the line has cleared.
+    if (
+        millis() - start >=
+        BOUNDARY_REVERSE_MS
+    ) {
+
+      LineReadStatus line =
+          lineSensorRead();
+
+
+      if (
+          line ==
+          LINE_READ_ERROR
+      ) {
+
+        Serial.println(
+            "FAULT: line sensor error"
+        );
+
+        stopAllMotors();
+
+        enterState(
+            FAULT_SAFE_STOP
+        );
+
+        return false;
+      }
+
+
+      if (
+          line ==
+          LINE_CLEAR
+      ) {
+
+        cleared = true;
+
+        break;
+      }
+    }
+
+
+    delay(5);
+  }
+
+
+  if (!cleared) {
+
+    Serial.println(
+        "FAULT: boundary did not clear"
     );
 
     stopAllMotors();
+
+    enterState(
+        FAULT_SAFE_STOP
+    );
+
+    return false;
   }
+
+
+  // Continue backwards slightly to provide margin from tape.
+  if (
+      !timedMotionWait(
+          BOUNDARY_CLEAR_EXTRA_MS
+      )
+  ) {
+
+    stopAllMotors();
+
+    return false;
+  }
+
+
+  stopAllMotors();
+
+  Serial.println(
+      "[BOUNDARY] clear"
+  );
+
+  return true;
+}
+
+
+// ============================================================
+// STRIP SHIFT
+// ============================================================
+
+static bool shiftIntoNextStrip() {
+
+  Serial.println(
+      "[BOUNDARY] strip shift"
+  );
+
+  unsigned long start =
+      millis();
+
+
+  driveForward(
+      SHIFT_PWM
+  );
+
+
+  while (
+      millis() - start <
+      STRIP_SHIFT_MS
+  ) {
+
+    if (!motionSafetyHealthy()) {
+
+      stopAllMotors();
+
+      return false;
+    }
+
+
+    // Ignore the boundary sensors briefly after the first turn.
+    if (
+        millis() - start >=
+        SHIFT_BLIND_MS
+    ) {
+
+      LineReadStatus line =
+          lineSensorRead();
+
+
+      if (
+          line ==
+          LINE_READ_ERROR
+      ) {
+
+        Serial.println(
+            "FAULT: line sensor error during strip shift"
+        );
+
+        stopAllMotors();
+
+        enterState(
+            FAULT_SAFE_STOP
+        );
+
+        return false;
+      }
+
+
+      // Reaching tape while shifting means the side of the
+      // arena has been reached.
+      if (
+          line ==
+          LINE_BOUNDARY
+      ) {
+
+        Serial.println(
+            "[BOUNDARY] arena edge encountered during strip shift"
+        );
+
+        stopAllMotors();
+
+        return false;
+      }
+    }
+
+
+    delay(5);
+  }
+
+
+  stopAllMotors();
+
+  return true;
 }
 
 
@@ -190,45 +468,111 @@ static void performBoundaryRecovery() {
 
   delay(100);
 
-  // Reverse slightly if rear path is clear.
-  if (!nanoRearBlocked()) {
 
-    driveReverse(
-        MOTOR_PWM
-    );
+  // ----------------------------------------------------------
+  // 1. REVERSE UNTIL BLACK TAPE IS CLEARED
+  // ----------------------------------------------------------
 
-    delay(300);
+  if (!reverseUntilBoundaryClear()) {
+    return;
   }
 
-  stopAllMotors();
 
   delay(100);
 
-  // Report architecture:
-  // use gyroscope to perform 180 degree turn.
-  turn180();
+
+  bool turnLeft =
+      nextBoundaryTurnLeft;
+
+
+  // ----------------------------------------------------------
+  // 2. FIRST 90-DEGREE TURN
+  // ----------------------------------------------------------
+
+  bool firstTurnOk =
+      turnLeft ?
+      turnLeft90Timed() :
+      turnRight90Timed();
+
+
+  if (!firstTurnOk) {
+    return;
+  }
+
 
   delay(100);
 
-  // Move sideways into next strip.
-  if (!nanoRightBlocked()) {
 
-    pivotRight(
-        MOTOR_PWM
-    );
+  // ----------------------------------------------------------
+  // 3. SHIFT INTO NEXT STRIP
+  // ----------------------------------------------------------
 
-    delay(250);
+  bool shiftComplete =
+      shiftIntoNextStrip();
+
+
+  if (!shiftComplete) {
+
+    if (
+        currentState ==
+        FAULT_SAFE_STOP
+    ) {
+      return;
+    }
+
+
+    // We reached the outer side boundary of the arena.
+    if (STOP_AT_ARENA_EDGE) {
+
+      Serial.println(
+          "Arena sweep complete"
+      );
+
+      enterState(
+          FAULT_SAFE_STOP
+      );
+
+      return;
+    }
+
+
+    // Back away from the side boundary before completing
+    // the U-turn.
+    if (!reverseUntilBoundaryClear()) {
+      return;
+    }
   }
-  else if (!nanoLeftBlocked()) {
 
-    pivotLeft(
-        MOTOR_PWM
-    );
 
-    delay(250);
+  delay(100);
+
+
+  // ----------------------------------------------------------
+  // 4. SECOND 90-DEGREE TURN
+  // ----------------------------------------------------------
+
+  bool secondTurnOk =
+      turnLeft ?
+      turnLeft90Timed() :
+      turnRight90Timed();
+
+
+  if (!secondTurnOk) {
+    return;
   }
+
 
   stopAllMotors();
+
+
+  // Alternate the U-turn direction for the next strip.
+  nextBoundaryTurnLeft =
+      !nextBoundaryTurnLeft;
+
+
+  Serial.println(
+      "[BOUNDARY] recovery complete"
+  );
 }
 
 
@@ -240,20 +584,48 @@ static void performObstacleAvoidance() {
 
   stopAllMotors();
 
-  // SR-01:
-  // wait 2 seconds in case
-  // obstacle is moving.
-  delay(
-      OBSTACLE_HOLD_MS
+
+  Serial.println(
+      "[OBSTACLE] detected"
   );
 
-  // If obstacle moved away,
-  // resume navigation.
+
+  // ----------------------------------------------------------
+  // WAIT TWO SECONDS
+  // ----------------------------------------------------------
+
+  unsigned long holdStart =
+      millis();
+
+
+  while (
+      millis() - holdStart <
+      OBSTACLE_HOLD_MS
+  ) {
+
+    if (!motionSafetyHealthy()) {
+      return;
+    }
+
+    delay(5);
+  }
+
+
+  // Moving obstacle left the path.
   if (!nanoFrontBlocked()) {
+
+    Serial.println(
+        "[OBSTACLE] path cleared during hold"
+    );
+
     return;
   }
 
-  // Static obstacle.
+
+  // ----------------------------------------------------------
+  // CHECK SIDE IR SENSORS
+  // ----------------------------------------------------------
+
   bool leftClear =
       !nanoLeftBlocked();
 
@@ -262,42 +634,51 @@ static void performObstacleAvoidance() {
 
 
   // ==========================================================
-  // TRY RIGHT
+  // RIGHT SIDE CLEAR
   // ==========================================================
 
   if (rightClear) {
 
-    turnRight90Timed();
+    Serial.println(
+        "[OBSTACLE] avoiding right"
+    );
+
+
+    if (!turnRight90Timed()) {
+      return;
+    }
+
 
     driveForward(
-        MOTOR_PWM
+        DRIVE_PWM
     );
+
 
     unsigned long start =
         millis();
 
-    // Continue until original obstacle
-    // is no longer detected beside robot.
+
+    // After turning right, the original obstacle is
+    // expected to be on the left side.
     while (nanoLeftBlocked()) {
 
-      nanoHeartbeatUpdate();
+      if (!motionSafetyHealthy()) {
 
-      if (
-          !nanoHeartbeatHealthy()
-      ) {
         stopAllMotors();
-
-        enterState(
-            FAULT_SAFE_STOP
-        );
 
         return;
       }
+
 
       if (
           millis() - start >
-          3000
+          OBSTACLE_BYPASS_TIMEOUT_MS
       ) {
+
+        Serial.println(
+            "FAULT: obstacle bypass timeout"
+        );
+
         stopAllMotors();
 
         enterState(
@@ -306,11 +687,16 @@ static void performObstacleAvoidance() {
 
         return;
       }
+
 
       delay(5);
     }
 
+
     stopAllMotors();
+
+    delay(100);
+
 
     turnLeft90Timed();
 
@@ -319,40 +705,51 @@ static void performObstacleAvoidance() {
 
 
   // ==========================================================
-  // TRY LEFT
+  // LEFT SIDE CLEAR
   // ==========================================================
 
   if (leftClear) {
 
-    turnLeft90Timed();
+    Serial.println(
+        "[OBSTACLE] avoiding left"
+    );
+
+
+    if (!turnLeft90Timed()) {
+      return;
+    }
+
 
     driveForward(
-        MOTOR_PWM
+        DRIVE_PWM
     );
+
 
     unsigned long start =
         millis();
 
+
+    // After turning left, the original obstacle is
+    // expected to be on the right side.
     while (nanoRightBlocked()) {
 
-      nanoHeartbeatUpdate();
+      if (!motionSafetyHealthy()) {
 
-      if (
-          !nanoHeartbeatHealthy()
-      ) {
         stopAllMotors();
-
-        enterState(
-            FAULT_SAFE_STOP
-        );
 
         return;
       }
+
 
       if (
           millis() - start >
-          3000
+          OBSTACLE_BYPASS_TIMEOUT_MS
       ) {
+
+        Serial.println(
+            "FAULT: obstacle bypass timeout"
+        );
+
         stopAllMotors();
 
         enterState(
@@ -361,11 +758,16 @@ static void performObstacleAvoidance() {
 
         return;
       }
+
 
       delay(5);
     }
 
+
     stopAllMotors();
+
+    delay(100);
+
 
     turnRight90Timed();
 
@@ -373,7 +775,14 @@ static void performObstacleAvoidance() {
   }
 
 
-  // Neither side clear.
+  // ==========================================================
+  // NO CLEAR SIDE
+  // ==========================================================
+
+  Serial.println(
+      "FAULT: both obstacle-avoidance sides blocked"
+  );
+
   enterState(
       FAULT_SAFE_STOP
   );
@@ -388,33 +797,10 @@ static bool initializeRobot() {
 
   stopAllMotors();
 
-  if (!imuBegin()) {
-
-    Serial.println(
-        "Initialization failed: IMU not detected"
-    );
-
-    return false;
-  }
-
-  if (
-      !imuCalibrate(500)
-  ) {
-
-    Serial.println(
-        "Initialization failed: IMU calibration"
-    );
-
-    return false;
-  }
-
-  Serial.print(
-      "Gyro Z offset = "
-  );
+  // No IMU initialization or calibration required.
 
   Serial.println(
-      imuGyroOffset(),
-      4
+      "Robot initialization complete"
   );
 
   return true;
@@ -427,9 +813,14 @@ static bool initializeRobot() {
 
 void setup() {
 
-  Serial.begin(115200);
+  Serial.begin(
+      115200
+  );
 
-  analogReadResolution(12);
+  analogReadResolution(
+      12
+  );
+
 
   motorBegin();
 
@@ -463,8 +854,6 @@ void setup() {
       millis();
 
 
-  // Report state transition:
-  // INITIALIZE -> SEARCH/NAVIGATE
   enterState(
       SEARCH_NAVIGATE
   );
@@ -486,9 +875,7 @@ void loop() {
   // SAFETY CHECKS
   // ==========================================================
 
-  if (
-      emergencyStopActive()
-  ) {
+  if (emergencyStopActive()) {
 
     Serial.println(
         "FAULT: emergency stop"
@@ -500,9 +887,7 @@ void loop() {
   }
 
 
-  if (
-      !nanoHeartbeatHealthy()
-  ) {
+  if (!nanoHeartbeatHealthy()) {
 
     Serial.println(
         "FAULT: Nano heartbeat lost"
@@ -514,9 +899,7 @@ void loop() {
   }
 
 
-  if (
-      batteryIsCritical()
-  ) {
+  if (batteryIsCritical()) {
 
     Serial.println(
         "FAULT: critical battery"
@@ -527,12 +910,11 @@ void loop() {
     );
   }
 
+
   else if (
       batteryIsLow() &&
-      currentState !=
-          LOW_BATTERY_WARNING &&
-      currentState !=
-          FAULT_SAFE_STOP
+      currentState != LOW_BATTERY_WARNING &&
+      currentState != FAULT_SAFE_STOP
   ) {
 
     Serial.println(
@@ -546,11 +928,9 @@ void loop() {
 
 
   if (
-      millis() -
-      runStartedMs >=
+      millis() - runStartedMs >=
       MAX_RUN_MS &&
-      currentState !=
-          FAULT_SAFE_STOP
+      currentState != FAULT_SAFE_STOP
   ) {
 
     Serial.println(
@@ -632,9 +1012,7 @@ void loop() {
       }
 
 
-      if (
-          nanoFrontBlocked()
-      ) {
+      if (nanoFrontBlocked()) {
 
         enterState(
             AVOID_OBSTACLE
@@ -643,16 +1021,6 @@ void loop() {
         break;
       }
 
-
-      /*
-       * Fixed plow:
-       *
-       * Forward navigation simultaneously
-       * performs the snow-clearing action.
-       *
-       * PLOW_CLEAR represents the active
-       * clearing portion of a strip.
-       */
 
       enterState(
           PLOW_CLEAR
@@ -698,9 +1066,7 @@ void loop() {
       }
 
 
-      if (
-          nanoFrontBlocked()
-      ) {
+      if (nanoFrontBlocked()) {
 
         enterState(
             AVOID_OBSTACLE
@@ -711,7 +1077,7 @@ void loop() {
 
 
       driveForward(
-          MOTOR_PWM
+          DRIVE_PWM
       );
 
       break;
@@ -725,6 +1091,7 @@ void loop() {
     case AVOID_OBSTACLE:
 
       performObstacleAvoidance();
+
 
       if (
           currentState !=
@@ -746,6 +1113,7 @@ void loop() {
     case BOUNDARY_RECOVERY:
 
       performBoundaryRecovery();
+
 
       if (
           currentState !=
@@ -769,18 +1137,15 @@ void loop() {
       stopAllMotors();
 
 
-      if (
-          batteryIsCritical()
-      ) {
+      if (batteryIsCritical()) {
 
         enterState(
             FAULT_SAFE_STOP
         );
       }
 
-      else if (
-          !batteryIsLow()
-      ) {
+
+      else if (!batteryIsLow()) {
 
         enterState(
             INITIALIZE
@@ -800,11 +1165,6 @@ void loop() {
 
       nanoHeartbeatUpdate();
 
-
-      /*
-       * Report state chart:
-       * Fault resolved -> INITIALIZE
-       */
 
       if (
           !emergencyStopActive() &&
