@@ -1,6 +1,9 @@
 #pragma once
 #include <Arduino.h>
 
+// Header file for RGB LED functions
+
+// RGB ENUM States
 enum RobotState : uint8_t {
   INITIALIZE,
 

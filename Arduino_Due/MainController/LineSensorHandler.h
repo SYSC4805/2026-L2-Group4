@@ -1,6 +1,8 @@
 #pragma once
 #include <Arduino.h>
 
+// Header file for line sensor functions
+
 // Two reflectance line followers at the front of the robot:
 //   RIGHT = LINE_RIGHT_PIN (A0), LEFT = LINE_LEFT_PIN (A1)
 

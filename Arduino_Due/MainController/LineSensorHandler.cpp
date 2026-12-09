@@ -1,6 +1,7 @@
 #include "LineSensorHandler.h"
 #include "Config.h"
 
+// Initialize the line sensor variables with default values
 static int  thresholdLeft  = DEFAULT_LINE_THRESHOLD_LEFT;
 static int  thresholdRight = DEFAULT_LINE_THRESHOLD_RIGHT;
 
@@ -14,13 +15,10 @@ static int lastRawLeft  = 0;
 static int lastRawRight = 0;
 
 
-// The Due has one ADC shared by all analog pins. The first conversion after
-// switching channel can still be influenced by the previous channel, so do
-// one throw-away read, then average a few.
+// Get the average ADC reading for a given pin, using LINE_ADC_AVG samples to avoid noise and fluctuations.
 static int readAveraged(uint8_t pin) {
 
   analogRead(pin);
-
   long sum = 0;
 
   for (uint8_t i = 0; i < LINE_ADC_AVG; i++) {
@@ -30,13 +28,12 @@ static int readAveraged(uint8_t pin) {
   return (int)(sum / LINE_ADC_AVG);
 }
 
+// Ternary function to determine if a raw ADC reading is on the tape
 static bool onTape(int raw, int threshold, bool boundaryIsHigh) {
-
-  return boundaryIsHigh ? (raw >= threshold)
-                        : (raw <= threshold);
+  return boundaryIsHigh ? (raw >= threshold) : (raw <= threshold);
 }
 
-
+// Initialize the line sensor pins
 void lineSensorBegin() {
 
   pinMode(LINE_LEFT_PIN, INPUT);
@@ -46,22 +43,27 @@ void lineSensorBegin() {
   countRight = 0;
 }
 
+// Get the average ADC reading for the left line sensor
 int lineSensorRawLeft() {
   return readAveraged(LINE_LEFT_PIN);
 }
 
+// Get the average ADC reading for the right line sensor  
 int lineSensorRawRight() {
   return readAveraged(LINE_RIGHT_PIN);
 }
 
+// Get the last raw ADC reading for the left line sensor
 int lineSensorLastRawLeft() {
   return lastRawLeft;
 }
 
+// Get the last raw ADC reading for the right line sensor
 int lineSensorLastRawRight() {
   return lastRawRight;
 }
 
+// Read the line sensors and determine if the robot is on the tape or not. 
 LineReadStatus lineSensorRead(LineSide *side) {
 
   int left  = lineSensorRawLeft();
@@ -74,9 +76,7 @@ LineReadStatus lineSensorRead(LineSide *side) {
     *side = LINE_SIDE_NONE;
   }
 
-  if (left < 0 || left > 4095 ||
-      right < 0 || right > 4095) {
-
+  if (left < 0 || left > 4095 || right < 0 || right > 4095) {
     return LINE_READ_ERROR;
   }
 
@@ -97,8 +97,8 @@ LineReadStatus lineSensorRead(LineSide *side) {
   bool leftOn  = (countLeft  >= LINE_DEBOUNCE);
   bool rightOn = (countRight >= LINE_DEBOUNCE);
 
+  // Determine which side(s) are on the line and set the output parameter accordingly
   if (side) {
-
     if (leftOn && rightOn) {
       *side = LINE_SIDE_BOTH;
     } else if (leftOn) {
@@ -111,12 +111,13 @@ LineReadStatus lineSensorRead(LineSide *side) {
   return (leftOn || rightOn) ? LINE_BOUNDARY : LINE_CLEAR;
 }
 
+// Set the thresholds for the left and right line sensors. The thresholds are constrained to be between 0 and 4095 (the range of the ADC).
 void lineSensorSetThresholds(int left, int right) {
-
   thresholdLeft  = constrain(left, 0, 4095);
   thresholdRight = constrain(right, 0, 4095);
 }
 
+// Get the thresholds for the left and right line sensors
 bool lineSensorSetCalibration(LineSide which, int floorRaw, int tapeRaw) {
 
   if (which != LINE_SIDE_LEFT && which != LINE_SIDE_RIGHT) {
@@ -149,6 +150,7 @@ bool lineSensorSetCalibration(LineSide which, int floorRaw, int tapeRaw) {
   return true;
 }
 
+// Get the thresholds for the left and right line sensors
 int lineSensorThresholdLeft() {
   return thresholdLeft;
 }
@@ -157,6 +159,7 @@ int lineSensorThresholdRight() {
   return thresholdRight;
 }
 
+// Get the boundary polarity for the left and right line sensors
 bool lineSensorBoundaryIsHighLeft() {
   return boundaryHighLeft;
 }
@@ -165,8 +168,8 @@ bool lineSensorBoundaryIsHighRight() {
   return boundaryHighRight;
 }
 
+// Get a string representation of the LineSide enum value
 const char* lineSideText(LineSide side) {
-
   switch (side) {
     case LINE_SIDE_LEFT:  return "LEFT";
     case LINE_SIDE_RIGHT: return "RIGHT";
