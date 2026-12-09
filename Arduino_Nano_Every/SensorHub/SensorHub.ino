@@ -2,19 +2,20 @@
 #include <VL53L1X.h>
 #include <avr/wdt.h>
 
+// Obstacle alerts to the Due are HIGH while blocked and LOW while clear.
 // IR Sensors
 const int IR_PIN_1 = 12;
-const int IR_1_INT = 2;
+const int LEFT_ALERT_PIN = 2;
 
 const int IR_PIN_2 = 14;
-const int IR_2_INT = 3;
+const int RIGHT_ALERT_PIN = 3;
 
 // Ultrasonic Sensor
 const int US_TRIG_PIN = 7;
 const int US_ECHO_PIN = 8;
 const unsigned long US_TIMEOUT_US = 50000;
 const unsigned long US_INTERVAL_US = 60000;
-const int US_INT = 4;
+const int FRONT_ALERT_PIN = 4;
 
 // Ultrasonic Timer Variables
 volatile unsigned long echoStart = 0;
@@ -29,7 +30,7 @@ float ultrasonicDistance = -1.0;
 // Range Finder Sensor
 const int RF_SDA = 18;
 const int RF_SCL = 19;
-const int RF_INT = 5;
+const int REAR_ALERT_PIN = 5;
 VL53L1X rfSensor;
 
 // Heartbeat
@@ -110,28 +111,28 @@ void setup() {
 
   // IR Sensors (Digital Pins)
   pinMode(IR_PIN_1, INPUT); // IR #1 Out
-  pinMode(IR_1_INT, OUTPUT); // IR #1 alert to the Due
-  digitalWrite(IR_1_INT, LOW);
+  pinMode(LEFT_ALERT_PIN, OUTPUT);
+  digitalWrite(LEFT_ALERT_PIN, LOW);
 
   pinMode(IR_PIN_2, INPUT); // IR #2 Out
-  pinMode(IR_2_INT, OUTPUT); // IR #2 alert to the Due
-  digitalWrite(IR_2_INT, LOW);
+  pinMode(RIGHT_ALERT_PIN, OUTPUT);
+  digitalWrite(RIGHT_ALERT_PIN, LOW);
 
   // Ultrasonic Sensor
   pinMode(US_TRIG_PIN, OUTPUT);
   pinMode(US_ECHO_PIN, INPUT);
   digitalWrite(US_TRIG_PIN, LOW);
 
-  pinMode(US_INT, OUTPUT);
-  digitalWrite(US_INT, LOW);
+  pinMode(FRONT_ALERT_PIN, OUTPUT);
+  digitalWrite(FRONT_ALERT_PIN, LOW);
 
   attachInterrupt(digitalPinToInterrupt(US_ECHO_PIN), ultrasonicISR, CHANGE);
 
   // Rangefinder Sensor
   Wire.begin();
   Wire.setClock(400000); // use 400 kHz I2C
-  pinMode(RF_INT, OUTPUT);
-  digitalWrite(RF_INT, LOW);
+  pinMode(REAR_ALERT_PIN, OUTPUT);
+  digitalWrite(REAR_ALERT_PIN, LOW);
 
   rfSensor.setTimeout(500);
   if (!rfSensor.init()){
@@ -152,9 +153,9 @@ void loop() {
   const bool ir2Blocked = digitalRead(IR_PIN_2) == LOW;
   const bool frontBlocked =
       ultrasonicDistance > 0.0f && ultrasonicDistance <= 40.0f;
-  digitalWrite(IR_1_INT, ir1Blocked ? HIGH : LOW);
-  digitalWrite(IR_2_INT, ir2Blocked ? HIGH : LOW);
-  digitalWrite(US_INT, frontBlocked ? HIGH : LOW);
+  digitalWrite(LEFT_ALERT_PIN, ir1Blocked ? HIGH : LOW);
+  digitalWrite(RIGHT_ALERT_PIN, ir2Blocked ? HIGH : LOW);
+  digitalWrite(FRONT_ALERT_PIN, frontBlocked ? HIGH : LOW);
 
   if (millis() - lastPrint >= 500) {
     lastPrint = millis();
@@ -173,7 +174,7 @@ void loop() {
 
     if (rfSensor.dataReady()) {
       const bool rearBlocked = rfSensor.read(false) <= 100;
-      digitalWrite(RF_INT, rearBlocked ? HIGH : LOW);
+      digitalWrite(REAR_ALERT_PIN, rearBlocked ? HIGH : LOW);
       if (rearBlocked) {
         Serial.println("RF notifying Due");
       }

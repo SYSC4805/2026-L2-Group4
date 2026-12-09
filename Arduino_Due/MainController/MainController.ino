@@ -28,13 +28,13 @@ static unsigned long phaseDurationMs = 0;
 static unsigned int blockedRetries = 0;
 static bool turnLeft = false;
 static bool boundaryTurn = false;
+
 // Turn retries and estimated rotation
 static unsigned int turnRetries = 0;
 static long targetAngle = 0;
 static long turnedAngle = 0;
 static unsigned long turnBaseMs = 0;
 static bool oppositeSideWasBlocked = false;
-
 
 // Stop motors and switch states
 static void enterState(RobotState next) {
