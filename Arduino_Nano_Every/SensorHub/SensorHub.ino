@@ -151,7 +151,7 @@ void loop() {
   const bool ir1Blocked = digitalRead(IR_PIN_1) == LOW;
   const bool ir2Blocked = digitalRead(IR_PIN_2) == LOW;
   const bool frontBlocked =
-      ultrasonicDistance > 0.0f && ultrasonicDistance <= 40.0f;
+      ultrasonicDistance > 0.0f && ultrasonicDistance <= 25.0f;
   digitalWrite(IR_1_INT, ir1Blocked ? HIGH : LOW);
   digitalWrite(IR_2_INT, ir2Blocked ? HIGH : LOW);
   digitalWrite(US_INT, frontBlocked ? HIGH : LOW);

@@ -1,11 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-
-// ============================================================
 // VERIFIED MOTOR WIRING
-// ============================================================
-
 constexpr uint8_t M1_DIR = 3;
 constexpr uint8_t M1_EN  = 4;
 
@@ -18,10 +14,7 @@ constexpr uint8_t M3_EN  = 8;
 constexpr uint8_t M4_DIR = 10;
 constexpr uint8_t M4_EN  = 9;
 
-
-// ============================================================
 // SYSTEM CONNECTIONS
-// ============================================================
 
 constexpr uint8_t RGB_R_PIN = 22;
 constexpr uint8_t RGB_G_PIN = 23;
@@ -29,19 +22,13 @@ constexpr uint8_t RGB_B_PIN = 24;
 
 constexpr uint8_t ESTOP_PIN = 25;
 
-
-// Nano Every -> Arduino Due
 constexpr uint8_t NANO_IR_LEFT_PIN   = 26;
 constexpr uint8_t NANO_IR_RIGHT_PIN  = 27;
 constexpr uint8_t NANO_FRONT_PIN     = 28;
 constexpr uint8_t NANO_REAR_PIN      = 29;
 constexpr uint8_t NANO_HEARTBEAT_PIN = 30;
 
-
-// ============================================================
 // DUE ANALOG SENSORS
-// ============================================================
-
 // Front line/boundary sensors
 constexpr uint8_t LINE_RIGHT_PIN = A0;
 constexpr uint8_t LINE_LEFT_PIN  = A1;
@@ -49,43 +36,33 @@ constexpr uint8_t LINE_LEFT_PIN  = A1;
 // Battery voltage divider
 constexpr uint8_t BATTERY_PIN = A2;
 
-
-// ============================================================
 // MOTOR / NAVIGATION SETTINGS
-// ============================================================
 
 // Maximum available motor command
 constexpr uint8_t MOTOR_PWM = 255;
 
 // Normal forward-clearing speed.
-//
 // Verify experimentally that the physical robot remains
 // at or below the project maximum speed of 30 cm/s.
-constexpr uint8_t DRIVE_PWM = 200;
+constexpr uint8_t DRIVE_PWM = 225;
 
-
-// ============================================================
 // TIMED TURN SETTINGS
-// ============================================================
 
 // Final turning strategy:
 // experimentally calibrated timed motor pivots.
 //
-// These values were previously measured at PWM 255.
+// Starting estimates at PWM 255; not yet measured on the floor.
 // Recalibrate whenever battery, floor, loading, or wheel
 // conditions change significantly.
 
 constexpr uint8_t TURN_PWM = 255;
 
-constexpr unsigned long LEFT_90_TURN_MS  = 1550;
-constexpr unsigned long RIGHT_90_TURN_MS = 1300;
+constexpr unsigned long LEFT_90_TURN_MS  = 3600;
+constexpr unsigned long RIGHT_90_TURN_MS = 3000;
 
 constexpr unsigned long TURN_180_MS = 3000;
 
-
-// ============================================================
 // BOUNDARY / STRIP SETTINGS
-// ============================================================
 
 constexpr uint8_t BOUNDARY_REVERSE_PWM = 200;
 constexpr uint8_t SHIFT_PWM            = 200;
@@ -115,30 +92,32 @@ constexpr bool STOP_AT_ARENA_EDGE = false;
 // with some overlap between adjacent clearing passes.
 constexpr unsigned long STRIP_SHIFT_MS = 1100;
 
-// ============================================================
 // OBSTACLE AVOIDANCE
-// ============================================================
 
 // Wait for a potentially moving obstacle to leave.
 constexpr unsigned long OBSTACLE_HOLD_MS = 2000;
 
+// Back away before turning so the plow has room to swing.
+// Keep this short: the rear sensor only updates every 500 ms, and
+// there is no line sensor at the back.
+constexpr uint8_t OBSTACLE_REVERSE_PWM = 225;
+//constexpr unsigned long OBSTACLE_REVERSE_MS = 600;
+
+// Minimum sideways drive before turning back, even if the side IR
+// sensor does not see the obstacle. Calibrate to clear its width.
+constexpr unsigned long OBSTACLE_BYPASS_MIN_MS = 2000;
+
 // Maximum time spent driving alongside an obstacle.
-constexpr unsigned long OBSTACLE_BYPASS_TIMEOUT_MS = 3000;
+constexpr unsigned long OBSTACLE_BYPASS_TIMEOUT_MS = 4000;
 
-
-// ============================================================
 // PROJECT REQUIREMENTS
-// ============================================================
 
 constexpr unsigned long NANO_HEARTBEAT_TIMEOUT_MS = 2000;
 
 constexpr unsigned long MAX_RUN_MS =
     5UL * 60UL * 1000UL;
 
-
-// ============================================================
 // BATTERY
-// ============================================================
 
 constexpr float LOW_BATTERY_V = 5.0f;
 
@@ -150,10 +129,7 @@ constexpr float ADC_MAX   = 4095.0f;
 constexpr float BATTERY_R_TOP    = 10000.0f;
 constexpr float BATTERY_R_BOTTOM = 10000.0f;
 
-
-// ============================================================
 // LINE SENSORS
-// ============================================================
 
 // Starting calibrated values.
 //
@@ -179,9 +155,5 @@ constexpr int LINE_MIN_SEPARATION = 300;
 constexpr uint8_t LINE_ADC_AVG  = 4;
 constexpr uint8_t LINE_DEBOUNCE = 2;
 
-
-// ============================================================
 // RGB
-// ============================================================
-
 constexpr unsigned long RGB_BLINK_MS = 300;
