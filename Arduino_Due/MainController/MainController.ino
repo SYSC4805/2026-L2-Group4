@@ -1,4 +1,3 @@
-
 #include "Config.h"
 #include "MotorHandler.h"
 #include "LineSensorHandler.h"
@@ -12,6 +11,7 @@ static const unsigned long RETRY_RESET_FORWARD_MS = 2000;
 static const unsigned long SETTLE_MS = 100;
 static const unsigned long OBSTACLE_REVERSE_MS = 350;
 static const unsigned int MAX_BLOCKED_RETRIES = 5;
+static const unsigned int MAX_TURN_RETRIES = 2;
 
 // Robot state and timers
 RobotState currentState = INITIALIZE;
@@ -19,23 +19,21 @@ unsigned long runStartedMs = 0;
 unsigned long stateEnteredMs = 0;
 
 // Movement phases within each robot state
-enum MotionPhase {
-  IDLE_PHASE,
-  FORWARD_PHASE,
-  HOLD_PHASE,
-  REVERSE_PHASE,
-  EXTRA_REVERSE_PHASE,
-  BEFORE_TURN_PHASE,
-  TURN_PHASE,
-  AFTER_TURN_PHASE
-};
-
+enum MotionPhase { IDLE_PHASE, FORWARD_PHASE, HOLD_PHASE,
+                   REVERSE_PHASE, EXTRA_REVERSE_PHASE,
+                   BEFORE_TURN_PHASE, TURN_PHASE, AFTER_TURN_PHASE };
 static MotionPhase phase = IDLE_PHASE;
 static unsigned long phaseStartedMs = 0;
 static unsigned long phaseDurationMs = 0;
 static unsigned int blockedRetries = 0;
 static bool turnLeft = false;
 static bool boundaryTurn = false;
+// Turn retries and estimated rotation
+static unsigned int turnRetries = 0;
+static long targetAngle = 0;
+static long turnedAngle = 0;
+static unsigned long turnBaseMs = 0;
+static bool oppositeSideWasBlocked = false;
 
 
 // Stop motors and switch states
@@ -56,14 +54,14 @@ static void fault(const char *reason) {
   }
 }
 
-// Start a new movement timer
+// Start a movement timer
 static void setPhase(MotionPhase next, unsigned long duration) {
   phase = next;
   phaseStartedMs = millis();
   phaseDurationMs = duration;
 }
 
-// Check if the movement timer has finished
+// Check if the timer has finished
 static bool phaseExpired() {
   return millis() - phaseStartedMs >= phaseDurationMs;
 }
@@ -91,102 +89,140 @@ static bool safetyHealthy() {
 static void startForward() {
   enterState(PLOW_CLEAR);
   setPhase(FORWARD_PHASE, RETRY_RESET_FORWARD_MS);
+  // Movement is commanded on the next loop, after sensor checks.
 }
 
-// Stop and prepare to reverse away from the boundary
+// Stop before boundary recovery
 static void startBoundaryRecovery() {
   enterState(BOUNDARY_RECOVERY);
   boundaryTurn = true;
-
   if (++blockedRetries > MAX_BLOCKED_RETRIES) {
     fault("FAULT: repeated boundary or obstacle encounters");
     return;
   }
-
   setPhase(HOLD_PHASE, SETTLE_MS);
 }
 
-// Stop and wait to see if the obstacle clears
+// Stop and wait for the obstacle
 static void startObstacleRecovery() {
   enterState(AVOID_OBSTACLE);
   boundaryTurn = false;
-
   if (++blockedRetries > MAX_BLOCKED_RETRIES) {
     fault("FAULT: repeated blocked paths");
     return;
   }
-
   setPhase(HOLD_PHASE, OBSTACLE_HOLD_MS);
 }
 
-// Randomly select a left or right turn
+// Set up a random turn after reversing
 static void prepareTurn(bool fromBoundary) {
   stopAllMotors();
   boundaryTurn = fromBoundary;
-  turnLeft = random(0, 2) == 0;
+  turnRetries = 0;
+  turnedAngle = 0;
+  // Boundary: 120-180 degrees
+  // Obstacle: 60-180 degrees
+  targetAngle = boundaryTurn ? random(120, 181) : random(60, 181);
   setPhase(BEFORE_TURN_PHASE, SETTLE_MS);
 }
 
-// Handle timed turns
+// Choose a clear side and start the timed turn
 static void updateTurn(LineReadStatus line) {
-
   // Stop if the boundary is detected during a turn
   if (line == LINE_BOUNDARY) {
     stopAllMotors();
-
     if (boundaryTurn) {
       fault("FAULT: boundary detected again during recovery turn");
     } else {
       startBoundaryRecovery();
     }
-
     return;
   }
 
-  // Calculate turn duration and start turning
+  // Check both sides before pivoting
   if (phase == BEFORE_TURN_PHASE && phaseExpired()) {
+    const bool leftBlocked = nanoLeftBlocked();
+    const bool rightBlocked = nanoRightBlocked();
 
-    const unsigned long base =
-        turnLeft ? LEFT_90_TURN_MS : RIGHT_90_TURN_MS;
-
-    // Boundary: 120-180 degrees
-    // Obstacle: 60-180 degrees
-    const unsigned long angle =
-        boundaryTurn ? random(120, 181) : random(60, 181);
-
-    const unsigned long duration = (base * angle) / 90UL;
-
-    if (duration == 0) {
-      fault("FAULT: invalid turn calibration");
+    if (leftBlocked && rightBlocked) {
+      fault("FAULT: both sides blocked before turn");
       return;
     }
-
     if (nanoFrontBlocked() && nanoRearBlocked()) {
       fault("FAULT: front and rear blocked before turn");
       return;
     }
 
-    Serial.print(turnLeft ? "[TURN] LEFT approx. " : "[TURN] RIGHT approx. ");
-    Serial.println(angle);
+    // Turn away from the blocked side, or choose randomly
+    if (leftBlocked) turnLeft = false;
+    else if (rightBlocked) turnLeft = true;
+    else if (turnRetries == 0) turnLeft = random(0, 2) == 0;
 
-    setPhase(TURN_PHASE, duration);
-
-    if (turnLeft) pivotLeft(TURN_PWM);
-    else pivotRight(TURN_PWM);
-
-  // Monitor sensors and stop when the timer expires
-  } else if (phase == TURN_PHASE) {
-
-    if (nanoFrontBlocked() && nanoRearBlocked()) {
-      fault("FAULT: front and rear blocked during turn");
+    oppositeSideWasBlocked = turnLeft ? rightBlocked : leftBlocked;
+    turnBaseMs = turnLeft ? LEFT_90_TURN_MS : RIGHT_90_TURN_MS;
+    if (turnBaseMs == 0) {
+      fault("FAULT: invalid turn calibration");
       return;
     }
 
+    // Account for any partial turn before changing direction
+    const long remaining = targetAngle - (turnLeft ? turnedAngle : -turnedAngle);
+    if (remaining <= 0) {
+      setPhase(AFTER_TURN_PHASE, SETTLE_MS);
+      return;
+    }
+    const unsigned long duration = (turnBaseMs * (unsigned long)remaining) / 90UL;
+    if (duration == 0) {
+      fault("FAULT: invalid turn duration");
+      return;
+    }
+    Serial.print(turnLeft ? "[TURN] LEFT approx. " : "[TURN] RIGHT approx. ");
+    Serial.println(remaining);
+    setPhase(TURN_PHASE, duration);
+    if (turnLeft) pivotLeft(TURN_PWM);
+    else pivotRight(TURN_PWM);
+
+  // Monitor side clearance throughout the turn
+  } else if (phase == TURN_PHASE) {
+    const bool leftBlocked = nanoLeftBlocked();
+    const bool rightBlocked = nanoRightBlocked();
+    const bool turningSideBlocked = turnLeft ? leftBlocked : rightBlocked;
+    const bool oppositeSideBlocked = turnLeft ? rightBlocked : leftBlocked;
+
+    if ((leftBlocked && rightBlocked) ||
+        (nanoFrontBlocked() && nanoRearBlocked())) {
+      fault("FAULT: no clear turning path");
+      return;
+    }
+
+    // Stop and try the other direction if the turning side is blocked
+    if (turningSideBlocked) {
+      stopAllMotors();
+      unsigned long elapsed = millis() - phaseStartedMs;
+      if (elapsed > phaseDurationMs) elapsed = phaseDurationMs;
+      const long partial = (long)((elapsed * 90UL) / turnBaseMs);
+      turnedAngle += turnLeft ? partial : -partial;
+      if (++turnRetries > MAX_TURN_RETRIES) {
+        fault("FAULT: repeated blocked turns");
+        return;
+      }
+      turnLeft = !turnLeft;
+      setPhase(BEFORE_TURN_PHASE, SETTLE_MS);
+      return;
+    }
+
+    // A new obstacle on the opposite side may hit the swinging rear
+    if (oppositeSideBlocked && !oppositeSideWasBlocked) {
+      fault("FAULT: obstacle on opposite side during turn");
+      return;
+    }
+    oppositeSideWasBlocked = oppositeSideBlocked;
+
+    // Stop when the turn timer expires
     if (phaseExpired()) {
       stopAllMotors();
       setPhase(AFTER_TURN_PHASE, SETTLE_MS);
     }
-
   // Resume navigation after turning
   } else if (phase == AFTER_TURN_PHASE && phaseExpired()) {
     enterState(SEARCH_NAVIGATE);
@@ -195,99 +231,70 @@ static void updateTurn(LineReadStatus line) {
 
 // Reverse away from the boundary and turn
 static void updateBoundary(LineReadStatus line) {
-
   // Check rear clearance before reversing
   if (phase == HOLD_PHASE && phaseExpired()) {
-
     if (nanoRearBlocked()) {
       fault("FAULT: rear blocked at boundary");
       return;
     }
-
     setPhase(REVERSE_PHASE, BOUNDARY_CLEAR_MAX_MS);
     driveReverse(BOUNDARY_REVERSE_PWM);
-
   // Reverse until the boundary clears
   } else if (phase == REVERSE_PHASE) {
-
     if (nanoRearBlocked()) {
       fault("FAULT: rear blocked during boundary reversal");
-
-    } else if (line == LINE_CLEAR &&
-               millis() - phaseStartedMs >= BOUNDARY_REVERSE_MS) {
-
+    } else if (line == LINE_CLEAR && millis() - phaseStartedMs >= BOUNDARY_REVERSE_MS) {
       setPhase(EXTRA_REVERSE_PHASE, BOUNDARY_CLEAR_EXTRA_MS);
-
     } else if (phaseExpired()) {
       fault("FAULT: boundary did not clear");
     }
-
   // Reverse slightly further to make room for the turn
   } else if (phase == EXTRA_REVERSE_PHASE) {
-
     if (nanoRearBlocked() || line == LINE_BOUNDARY) {
       fault("FAULT: unsafe extra boundary reversal");
-
     } else if (phaseExpired()) {
       prepareTurn(true);
     }
-
-  // Perform the random boundary turn
-  } else if (phase == BEFORE_TURN_PHASE ||
-             phase == TURN_PHASE ||
-             phase == AFTER_TURN_PHASE) {
-
+  // Perform the random turn
+  } else if (phase == BEFORE_TURN_PHASE || phase == TURN_PHASE || phase == AFTER_TURN_PHASE) {
     updateTurn(line);
   }
 }
 
-// Handle obstacles detected by the front sensor
+// Handle front obstacles
 static void updateObstacle(LineReadStatus line) {
-
   // Boundary recovery takes priority
   if (line == LINE_BOUNDARY) {
     startBoundaryRecovery();
     return;
   }
-
-  // Continue forward if the obstacle clears, otherwise reverse
   if (phase == HOLD_PHASE && phaseExpired()) {
-
+    // Continue forward if the obstacle clears, otherwise reverse
     if (!nanoFrontBlocked()) {
       enterState(SEARCH_NAVIGATE);
-
     } else if (nanoRearBlocked()) {
       fault("FAULT: no safe obstacle reversal");
-
     } else {
       setPhase(REVERSE_PHASE, OBSTACLE_REVERSE_MS);
       driveReverse(BOUNDARY_REVERSE_PWM);
     }
-
   // Check rear clearance while reversing
   } else if (phase == REVERSE_PHASE) {
-
     if (nanoRearBlocked()) {
       fault("FAULT: rear blocked during obstacle reversal");
-
     } else if (phaseExpired()) {
       prepareTurn(false);
     }
-
-  // Perform the random obstacle turn
-  } else if (phase == BEFORE_TURN_PHASE ||
-             phase == TURN_PHASE ||
-             phase == AFTER_TURN_PHASE) {
-
+  // Perform the random turn
+  } else if (phase == BEFORE_TURN_PHASE || phase == TURN_PHASE || phase == AFTER_TURN_PHASE) {
     updateTurn(line);
   }
 }
 
-// Initialize hardware and start navigation
+// Initialize hardware
 void setup() {
   Serial.begin(115200);
   analogReadResolution(12);
-
   motorBegin();
   stopAllMotors();
   rgbBegin();
@@ -295,10 +302,8 @@ void setup() {
   batteryBegin();
   nanoInterfaceBegin();
   safetyBegin();
-
   // Seed the random number generator
   randomSeed(micros());
-
   runStartedMs = millis();
   enterState(SEARCH_NAVIGATE);
 }
@@ -309,35 +314,25 @@ void loop() {
   rgbUpdateBlink();
 
   // Keep motors stopped until reset
-  if (currentState == FAULT_SAFE_STOP ||
-      currentState == LOW_BATTERY_WARNING) {
-
+  if (currentState == FAULT_SAFE_STOP || currentState == LOW_BATTERY_WARNING) {
     stopAllMotors();
-
     if (currentState == LOW_BATTERY_WARNING &&
-        (emergencyStopActive() ||
-         !nanoHeartbeatHealthy() ||
-         batteryIsCritical())) {
-
+        (emergencyStopActive() || !nanoHeartbeatHealthy() || batteryIsCritical())) {
       fault("FAULT: safety condition while stopped");
     }
-
     delay(5);
     return;
   }
-
   // Check safety conditions and boundary sensors
   if (!safetyHealthy()) return;
 
   const LineReadStatus line = lineSensorRead();
-
   if (line == LINE_READ_ERROR) {
     fault("FAULT: line sensor error");
     return;
   }
 
   switch (currentState) {
-
     // Check surroundings before moving
     case INITIALIZE:
     case SEARCH_NAVIGATE:
@@ -348,23 +343,15 @@ void loop() {
 
     // Drive straight until an obstacle or boundary is detected
     case PLOW_CLEAR:
-      if (phase == BEFORE_TURN_PHASE ||
-          phase == TURN_PHASE ||
-          phase == AFTER_TURN_PHASE) {
-
+      if (phase == BEFORE_TURN_PHASE || phase == TURN_PHASE || phase == AFTER_TURN_PHASE) {
         updateTurn(line);
-
       } else if (line == LINE_BOUNDARY) {
         startBoundaryRecovery();
-
       } else if (nanoFrontBlocked()) {
         startObstacleRecovery();
-
       } else {
-
         // Reset retries after two seconds of forward movement
         if (phaseExpired()) blockedRetries = 0;
-
         driveForward(DRIVE_PWM);
       }
       break;
@@ -390,7 +377,5 @@ void loop() {
       fault("FAULT: unknown robot state");
       break;
   }
-
   delay(5);
 }
-
