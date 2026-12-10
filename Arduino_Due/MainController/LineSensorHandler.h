@@ -3,9 +3,6 @@
 
 // Header file for line sensor functions
 
-// Two reflectance line followers at the front of the robot:
-//   RIGHT = LINE_RIGHT_PIN (A0), LEFT = LINE_LEFT_PIN (A1)
-
 enum LineReadStatus : int8_t {
   LINE_READ_ERROR = -1,
   LINE_CLEAR = 0,

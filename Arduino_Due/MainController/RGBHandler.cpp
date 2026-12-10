@@ -9,11 +9,7 @@ static bool blinkOn = false;
 static unsigned long lastBlinkMs = 0;
 
 // Set the RGB LED to the specified color by writing PWM values to the red, green, and blue pins
-static void setRgb(
-    uint8_t r,
-    uint8_t g,
-    uint8_t b
-) {
+static void setRgb(uint8_t r, uint8_t g, uint8_t b) {
   analogWrite(RGB_R_PIN, r);
   analogWrite(RGB_G_PIN, g);
   analogWrite(RGB_B_PIN, b);
@@ -21,7 +17,6 @@ static void setRgb(
 
 // Initialize the RGB LED pins and set the initial color to off (black)
 void rgbBegin() {
-
   pinMode(RGB_R_PIN, OUTPUT);
   pinMode(RGB_G_PIN, OUTPUT);
   pinMode(RGB_B_PIN, OUTPUT);
@@ -33,9 +28,7 @@ void rgbBegin() {
 }
 
 // Set the RGB LED to indicate the current robot state by changing its color or blinking pattern
-void rgbShowState(
-    RobotState state
-) {
+void rgbShowState(RobotState state) {
   currentRgbState = state;
 
   blinkOn = true;
@@ -81,10 +74,7 @@ void rgbShowState(
 
 // Update the RGB LED blinking state based on the current robot state and the elapsed time since the last blink change
 void rgbUpdateBlink() {
-
-  if (currentRgbState != LOW_BATTERY_WARNING &&
-      currentRgbState != FAULT_SAFE_STOP
-  ) {
+  if (currentRgbState != LOW_BATTERY_WARNING && currentRgbState != FAULT_SAFE_STOP) {
     return;
   }
 
