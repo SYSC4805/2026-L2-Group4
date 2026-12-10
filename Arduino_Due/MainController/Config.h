@@ -15,7 +15,6 @@ constexpr uint8_t M4_DIR = 10;
 constexpr uint8_t M4_EN  = 9;
 
 // SYSTEM CONNECTIONS
-
 constexpr uint8_t RGB_R_PIN = 22;
 constexpr uint8_t RGB_G_PIN = 23;
 constexpr uint8_t RGB_B_PIN = 24;
@@ -36,34 +35,19 @@ constexpr uint8_t LINE_LEFT_PIN  = A1;
 // Battery voltage divider
 constexpr uint8_t BATTERY_PIN = A2;
 
-// MOTOR / NAVIGATION SETTINGS
-
 // Maximum available motor command
 constexpr uint8_t MOTOR_PWM = 255;
 
-// Normal forward-clearing speed.
-// Verify experimentally that the physical robot remains
-// at or below the project maximum speed of 30 cm/s.
+// Normal forward-clearing speed. Verify that speed does not exceed 30 cm/s.
 constexpr uint8_t DRIVE_PWM = 225;
 
-// TIMED TURN SETTINGS
-
-// Final turning strategy:
-// experimentally calibrated timed motor pivots.
-//
-// Starting estimates at PWM 255; not yet measured on the floor.
-// Recalibrate whenever battery, floor, loading, or wheel
-// conditions change significantly.
-
+// TURN SETTINGS
 constexpr uint8_t TURN_PWM = 255;
 
 constexpr unsigned long LEFT_90_TURN_MS  = 3600;
 constexpr unsigned long RIGHT_90_TURN_MS = 3000;
 
-constexpr unsigned long TURN_180_MS = 3000;
-
 // BOUNDARY / STRIP SETTINGS
-
 constexpr uint8_t BOUNDARY_REVERSE_PWM = 200;
 constexpr uint8_t SHIFT_PWM            = 200;
 
@@ -85,8 +69,6 @@ constexpr bool STOP_AT_ARENA_EDGE = false;
 // Timed forward movement between the two 90-degree turns.
 constexpr unsigned long STRIP_SHIFT_MS = 1100;
 
-// OBSTACLE AVOIDANCE
-
 // Wait for a potentially moving obstacle to leave.
 constexpr unsigned long OBSTACLE_HOLD_MS = 2000;
 
@@ -104,12 +86,10 @@ constexpr unsigned long OBSTACLE_BYPASS_MIN_MS = 2000;
 constexpr unsigned long OBSTACLE_BYPASS_TIMEOUT_MS = 4000;
 
 // PROJECT REQUIREMENTS
-
 constexpr unsigned long NANO_HEARTBEAT_TIMEOUT_MS = 2000;
 constexpr unsigned long MAX_RUN_MS = 5UL * 60UL * 1000UL;
 
 // BATTERY
-
 constexpr float LOW_BATTERY_V = 5.0f;
 constexpr float CRITICAL_BATTERY_V = 4.7f;
 
@@ -120,17 +100,6 @@ constexpr float BATTERY_R_TOP    = 10000.0f;
 constexpr float BATTERY_R_BOTTOM = 10000.0f;
 
 // LINE SENSORS
-
-// Starting calibrated values.
-//
-// Left:
-// floor ~3164, tape ~3964
-//
-// Right:
-// floor ~3298, tape ~3994
-//
-// Recheck if sensor height, lighting, floor, or tape changes.
-
 constexpr int DEFAULT_LINE_THRESHOLD_LEFT  = 3760;
 constexpr int DEFAULT_LINE_THRESHOLD_RIGHT = 3820;
 
