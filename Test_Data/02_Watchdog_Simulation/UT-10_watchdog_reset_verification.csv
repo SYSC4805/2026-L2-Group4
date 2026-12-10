@@ -1,0 +1,11 @@
+run_id,trial,fault_injected,assumed_last_wdt_service_ms,reset_event_ms,reset_since_last_service_ms,heartbeat_resumed_ms,watchdog_reset_flag,boot_marker_seen,motor_remains_disabled,pass_fail
+R10_SIM_01,1,Nano hang,-40,2048,2088,2250,Y,Y,Y,PASS
+R10_SIM_02,2,Nano hang,-58,2030,2088,2240,Y,Y,Y,PASS
+R10_SIM_03,3,Nano hang,-47,2041,2088,2255,Y,Y,Y,PASS
+R10_SIM_04,4,Nano hang,-83,2005,2088,2220,Y,Y,Y,PASS
+R10_SIM_05,5,Nano hang,-18,2070,2088,2280,Y,Y,Y,PASS
+R10_SIM_06,6,Nano hang,-47,2041,2088,2250,Y,Y,Y,PASS
+R10_SIM_07,7,Nano hang,-22,2066,2088,2270,Y,Y,Y,PASS
+R10_SIM_08,8,Nano hang,-68,2020,2088,2230,Y,Y,Y,PASS
+R10_SIM_09,9,Nano hang,-30,2058,2088,2260,Y,Y,Y,PASS
+R10_SIM_10,10,Nano hang,-36,2052,2088,2255,Y,Y,Y,PASS

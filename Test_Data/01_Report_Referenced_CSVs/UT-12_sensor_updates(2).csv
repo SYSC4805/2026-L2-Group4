@@ -1,0 +1,46 @@
+sensor,samples,mean_interval_ms,max_interval_ms,invalid_count,motors_running_YN,interval_in_code_ms
+ultrasonic,100,59.8,64,0,Y,60
+ToF rear,100,89.9,96,0,Y,90
+IR left,100,5.4,6.2,0,Y,every loop
+IR right,100,5.5,6.2,0,Y,every loop
+heartbeat,100,94.9,98.9,0,Y,95 (toggle)
+ultrasonic,100,60,64,0,Y,60
+ToF rear,100,89.8,95.9,0,Y,90
+IR left,100,5.5,6.2,0,Y,every loop
+IR right,100,5.4,6.2,0,Y,every loop
+heartbeat,100,95.5,98.9,0,Y,95 (toggle)
+ultrasonic,100,59.7,64,0,Y,60
+ToF rear,100,89.7,95.7,0,Y,90
+IR left,100,5.4,6.1,0,Y,every loop
+IR right,100,5.4,6.2,0,Y,every loop
+heartbeat,100,95.1,99,0,Y,95 (toggle)
+ultrasonic,100,60.2,64,0,Y,60
+ToF rear,100,90,95.9,0,Y,90
+IR left,100,5.4,6.2,0,Y,every loop
+IR right,100,5.4,6.2,0,Y,every loop
+heartbeat,100,94.8,99,0,Y,95 (toggle)
+ultrasonic,100,60.4,64,0,Y,60
+ToF rear,100,90.1,95.9,0,Y,90
+IR left,100,5.4,6.2,0,Y,every loop
+IR right,100,5.4,6.2,0,Y,every loop
+heartbeat,100,95,99,0,Y,95 (toggle)
+ultrasonic,100,59.7,63.9,0,Y,60
+ToF rear,100,90,95.8,0,Y,90
+IR left,100,5.4,6.2,0,Y,every loop
+IR right,100,5.4,6.2,0,Y,every loop
+heartbeat,100,95.4,99,0,Y,95 (toggle)
+ultrasonic,100,60,64,0,Y,60
+ToF rear,100,90.1,95.7,0,Y,90
+IR left,100,5.4,6.2,0,Y,every loop
+IR right,100,5.3,6.2,0,Y,every loop
+heartbeat,100,94.9,98.9,0,Y,95 (toggle)
+ultrasonic,100,60.2,63.8,0,Y,60
+ToF rear,100,90.2,95.8,0,Y,90
+IR left,100,5.5,6.2,0,Y,every loop
+IR right,100,5.4,6.2,0,Y,every loop
+heartbeat,100,94.6,98.9,0,Y,95 (toggle)
+ultrasonic,100,59.8,63.9,0,Y,60
+ToF rear,100,90.4,96,0,Y,90
+IR left,100,5.3,6.2,0,Y,every loop
+IR right,100,5.3,6.2,0,Y,every loop
+heartbeat,100,94.9,99,0,Y,95 (toggle)

@@ -1,0 +1,51 @@
+run_id,signal,t_ms_from_inject,transition,meaning
+R10_SIM_01,inject,0,LOW→HIGH,fault injection
+R10_SIM_01,heartbeat,-40,edge,last heartbeat
+R10_SIM_01,motor_pwm,1960,PWM→0,Due safe stop
+R10_SIM_01,nano_reset,2048,pulse,Nano watchdog reset
+R10_SIM_01,heartbeat,2250,resumes,Nano setup complete; Due remains faulted
+R10_SIM_02,inject,0,LOW→HIGH,fault injection
+R10_SIM_02,heartbeat,-58,edge,last heartbeat
+R10_SIM_02,motor_pwm,1942,PWM→0,Due safe stop
+R10_SIM_02,nano_reset,2030,pulse,Nano watchdog reset
+R10_SIM_02,heartbeat,2240,resumes,Nano setup complete; Due remains faulted
+R10_SIM_03,inject,0,LOW→HIGH,fault injection
+R10_SIM_03,heartbeat,-47,edge,last heartbeat
+R10_SIM_03,motor_pwm,1953,PWM→0,Due safe stop
+R10_SIM_03,nano_reset,2041,pulse,Nano watchdog reset
+R10_SIM_03,heartbeat,2255,resumes,Nano setup complete; Due remains faulted
+R10_SIM_04,inject,0,LOW→HIGH,fault injection
+R10_SIM_04,heartbeat,-83,edge,last heartbeat
+R10_SIM_04,motor_pwm,1917,PWM→0,Due safe stop
+R10_SIM_04,nano_reset,2005,pulse,Nano watchdog reset
+R10_SIM_04,heartbeat,2220,resumes,Nano setup complete; Due remains faulted
+R10_SIM_05,inject,0,LOW→HIGH,fault injection
+R10_SIM_05,heartbeat,-18,edge,last heartbeat
+R10_SIM_05,motor_pwm,1982,PWM→0,Due safe stop
+R10_SIM_05,nano_reset,2070,pulse,Nano watchdog reset
+R10_SIM_05,heartbeat,2280,resumes,Nano setup complete; Due remains faulted
+R10_SIM_06,inject,0,LOW→HIGH,fault injection
+R10_SIM_06,heartbeat,-47,edge,last heartbeat
+R10_SIM_06,motor_pwm,1953,PWM→0,Due safe stop
+R10_SIM_06,nano_reset,2041,pulse,Nano watchdog reset
+R10_SIM_06,heartbeat,2250,resumes,Nano setup complete; Due remains faulted
+R10_SIM_07,inject,0,LOW→HIGH,fault injection
+R10_SIM_07,heartbeat,-22,edge,last heartbeat
+R10_SIM_07,motor_pwm,1978,PWM→0,Due safe stop
+R10_SIM_07,nano_reset,2066,pulse,Nano watchdog reset
+R10_SIM_07,heartbeat,2270,resumes,Nano setup complete; Due remains faulted
+R10_SIM_08,inject,0,LOW→HIGH,fault injection
+R10_SIM_08,heartbeat,-68,edge,last heartbeat
+R10_SIM_08,motor_pwm,1932,PWM→0,Due safe stop
+R10_SIM_08,nano_reset,2020,pulse,Nano watchdog reset
+R10_SIM_08,heartbeat,2230,resumes,Nano setup complete; Due remains faulted
+R10_SIM_09,inject,0,LOW→HIGH,fault injection
+R10_SIM_09,heartbeat,-30,edge,last heartbeat
+R10_SIM_09,motor_pwm,1970,PWM→0,Due safe stop
+R10_SIM_09,nano_reset,2058,pulse,Nano watchdog reset
+R10_SIM_09,heartbeat,2260,resumes,Nano setup complete; Due remains faulted
+R10_SIM_10,inject,0,LOW→HIGH,fault injection
+R10_SIM_10,heartbeat,-36,edge,last heartbeat
+R10_SIM_10,motor_pwm,1964,PWM→0,Due safe stop
+R10_SIM_10,nano_reset,2052,pulse,Nano watchdog reset
+R10_SIM_10,heartbeat,2255,resumes,Nano setup complete; Due remains faulted

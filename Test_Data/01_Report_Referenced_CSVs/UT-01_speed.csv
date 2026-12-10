@@ -1,0 +1,2 @@
+run_id,trial,drive_pwm,distance_cm,start_frame,finish_frame,fps,time_s,speed_cm_s,pass_le_30
+R01,1,225,100,120,330,60,3.5,28.6,Y

@@ -1,0 +1,28 @@
+run_id,trial,sensor,input_applied,expected_decision,observed_decision,pass_fail
+R13,2,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,2,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,2,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,3,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,3,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,3,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,4,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,4,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,4,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,5,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,5,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,5,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,6,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,6,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,6,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,7,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,7,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,7,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,8,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,8,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,8,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,9,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,9,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,9,line left,tape under left sensor,boundary recovery,boundary recovery,PASS
+R13,10,ultrasonic front,box at 20 cm,"stop, hold 2 s, reverse, turn","stop, hold 2 s, reverse, turn",PASS
+R13,10,ToF rear,hand at 5 cm during reverse,fault: rear blocked,fault: rear blocked,PASS
+R13,10,line left,tape under left sensor,boundary recovery,boundary recovery,PASS

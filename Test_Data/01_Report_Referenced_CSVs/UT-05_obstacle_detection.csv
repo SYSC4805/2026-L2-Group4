@@ -1,0 +1,2 @@
+run_id,trial,target,alert_distance_cm,nano_read_to_gpio_us,threshold_in_code_cm,data_status
+-R05,1,"cardboard box, straight on",24.5,40,25

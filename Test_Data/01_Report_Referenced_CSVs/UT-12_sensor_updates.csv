@@ -1,0 +1,6 @@
+run_id,sensor,samples,mean_interval_ms,max_interval_ms,invalid_count,motors_running_YN,interval_in_code_ms
+R12,ultrasonic,100,59.9,63.9,1,Y,60
+R12,ToF rear,100,499.6,509.4,62,Y,500
+R12,IR left,100,5.4,6.2,0,Y,every loop
+R12,IR right,100,5.4,6.4,0,Y,every loop
+R12,heartbeat,100,100,102.1,0,Y,100 (toggle)

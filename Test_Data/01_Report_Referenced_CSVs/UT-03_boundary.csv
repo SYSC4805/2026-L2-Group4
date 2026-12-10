@@ -1,0 +1,3 @@
+run_id,trial,approach_angle_deg,drive_pwm,detected_YN,max_wheel_excursion_cm
+R03,1,90,225,Y,1.5
+R03,2,30,225,Y,3

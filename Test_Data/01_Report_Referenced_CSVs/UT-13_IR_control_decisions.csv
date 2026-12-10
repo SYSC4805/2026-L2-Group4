@@ -1,0 +1,21 @@
+run_id,trial,sensor,input_applied,expected_decision,observed_decision,pass_fail
+R13,1,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,1,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,2,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,2,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,3,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,3,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,4,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,4,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,5,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,5,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,6,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,6,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,7,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,7,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,8,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,8,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,9,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,9,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,10,line left,tape under left sensor; other sensor clear,boundary recovery,boundary recovery,PASS
+R13,10,line right,tape under right sensor; other sensor clear,boundary recovery,boundary recovery,PASS

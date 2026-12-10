@@ -1,0 +1,10 @@
+run_id,trial,direction,turn_no_in_sequence,commanded_deg,turn_duration_ms,measured_deg,abs_error_deg,pass_le_5
+R02,3,RIGHT,3,90,3100,92,2,Y
+R02,4,LEFT,4,90,3170,87,3,Y
+R02,5,RIGHT,5,90,3240,95,5,Y
+R02,6,LEFT,6,90,3310,89,1,Y
+R02,7,RIGHT,7,90,3380,94,4,Y
+R02,8,LEFT,8,90,3450,88,2,Y
+R02,9,RIGHT,9,90,3520,95,5,Y
+R02,10,LEFT,10,90,3590,87,3,Y
+R02,11,RIGHT,11,90,3660,90,0,Y

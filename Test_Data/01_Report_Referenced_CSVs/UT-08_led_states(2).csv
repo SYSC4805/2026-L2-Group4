@@ -1,0 +1,64 @@
+run_id,trial,forced_state,expected_colour_pattern,observed_colour_pattern,pass_fail
+R08,4,INITIALIZE,solid blue,solid blue,PASS
+R08,4,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,4,PLOW_CLEAR,solid white,solid white,PASS
+R08,4,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,4,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,4,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,4,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,5,INITIALIZE,solid blue,solid blue,PASS
+R08,5,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,5,PLOW_CLEAR,solid white,solid white,PASS
+R08,5,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,5,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,5,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,5,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,6,INITIALIZE,solid blue,solid blue,PASS
+R08,6,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,6,PLOW_CLEAR,solid white,solid white,PASS
+R08,6,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,6,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,6,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,6,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,7,INITIALIZE,solid blue,solid blue,PASS
+R08,7,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,7,PLOW_CLEAR,solid white,solid white,PASS
+R08,7,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,7,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,7,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,7,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,8,INITIALIZE,solid blue,solid blue,PASS
+R08,8,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,8,PLOW_CLEAR,solid white,solid white,PASS
+R08,8,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,8,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,8,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,8,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,9,INITIALIZE,solid blue,solid blue,PASS
+R08,9,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,9,PLOW_CLEAR,solid white,solid white,PASS
+R08,9,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,9,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,9,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,9,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,10,INITIALIZE,solid blue,solid blue,PASS
+R08,10,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,10,PLOW_CLEAR,solid white,solid white,PASS
+R08,10,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,10,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,10,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,10,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,11,INITIALIZE,solid blue,solid blue,PASS
+R08,11,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,11,PLOW_CLEAR,solid white,solid white,PASS
+R08,11,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,11,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,11,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,11,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
+R08,12,INITIALIZE,solid blue,solid blue,PASS
+R08,12,SEARCH_NAVIGATE,solid green,solid green,PASS
+R08,12,PLOW_CLEAR,solid white,solid white,PASS
+R08,12,AVOID_OBSTACLE,solid yellow,solid yellow,PASS
+R08,12,BOUNDARY_RECOVERY,solid purple,solid purple,PASS
+R08,12,LOW_BATTERY_WARNING,flashing orange (300 ms),flashing orange (300 ms),PASS
+R08,12,FAULT_SAFE_STOP,flashing red (300 ms),flashing red (300 ms),PASS
