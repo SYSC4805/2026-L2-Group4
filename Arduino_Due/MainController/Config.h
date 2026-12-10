@@ -52,7 +52,7 @@ constexpr uint8_t BOUNDARY_REVERSE_PWM = 200;
 constexpr uint8_t SHIFT_PWM            = 200;
 
 // Minimum reverse before checking whether tape is cleared.
-constexpr unsigned long BOUNDARY_REVERSE_MS = 300;
+constexpr unsigned long BOUNDARY_REVERSE_MS = 1000;
 
 // Maximum reverse period while trying to leave the tape.
 constexpr unsigned long BOUNDARY_CLEAR_MAX_MS = 1200;
